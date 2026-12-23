@@ -26,7 +26,7 @@ git tag vX.Y.Z && git push origin vX.Y.Z
 
 ## 3. Build the signed zip
 
-Check out the tag on the machine with the YubiKey. If its local Maven repository does not have the engine jars for this `mc.version` yet, run `./scripts/install-engine-jars.sh` first. The `signing` profile also needs `yubikey-pkcs11.cfg` and `certchain.pem` in the repo root; both are gitignored. From the repo root:
+Check out the tag on the machine that will run the signing build. At Diridium that is the dev VM. The YubiKey is forwarded to it only for the length of the build, and the YubiKey's owner runs the build and types the PIN. If that machine's local Maven repository does not have the engine jars for this `mc.version` yet, run `./scripts/install-engine-jars.sh` first. The `signing` profile also needs `yubikey-pkcs11.cfg` and `certchain.pem` in the repo root; both are gitignored. From the repo root:
 
 ```bash
 read -rs PIN
@@ -34,7 +34,7 @@ mvn clean package -Psigning -Dsigning.storepass="$PIN"
 unset PIN
 ```
 
-`read -s` takes the PIN without echoing it or leaving it in your shell history. The variable isn't exported, so only Maven gets the PIN, not the processes the build starts (npm, and the install scripts it runs).
+`read -s` takes the PIN without echoing it or leaving it in your shell history. The PIN signs nothing without the physical YubiKey.
 
 The signed zip is `package/target/oie-source-code-search-X.Y.Z.zip`. Run the commands below and in step 4 from `package/target/`.
 
@@ -55,6 +55,8 @@ Regenerate the sidecar from the signed zip and replace both assets on the draft:
 sha256sum oie-source-code-search-X.Y.Z.zip > oie-source-code-search-X.Y.Z.zip.sha256
 gh release upload vX.Y.Z oie-source-code-search-X.Y.Z.zip oie-source-code-search-X.Y.Z.zip.sha256 --clobber
 ```
+
+Don't re-run the release workflow after this upload: it puts the unsigned zip back on the draft.
 
 Review the draft, then publish it by hand. Never upload over a published release's assets; cut a new version instead.
 
